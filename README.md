@@ -1,0 +1,118 @@
+# etlkit
+
+A lightweight, extensible ETL framework for Node.js. Define extract, transform, and load pipelines with built-in logging, error handling, context, and events.
+
+## Install
+
+```bash
+npm install etlkit
+```
+
+## Quick Start
+
+```ts
+import { Pipeline } from "etlkit";
+
+const pipeline = new Pipeline();
+
+pipeline
+  .extract(async () => {
+    return fetchUsers(); // returns an array of users
+  })
+  .transform(async (users) => {
+    return users.map((u) => ({ ...u, name: u.name.trim() }));
+  })
+  .load(async (users) => {
+    await db.users.insertMany(users);
+  });
+
+const result = await pipeline.run();
+console.log(result);
+// { runId: 'abc123', success: true, durationMs: 42, stats: { extracted: 10, ... } }
+```
+
+## Multiple Transforms
+
+```ts
+pipeline
+  .extract(async () => fetchUsers())
+  .transform(async (users) => users.map(trimNames))
+  .transform(async (users) => users.map(normalizeEmails))
+  .load(async (users) => db.save(users));
+```
+
+## Context
+
+Every step receives a shared `ctx` object for tracking metadata and stats.
+
+```ts
+pipeline
+  .extract(async (ctx) => {
+    console.log(ctx.runId); // unique ID per run
+    return fetchUsers();
+  })
+  .transform(async (users, ctx) => {
+    ctx.meta.source = "users-api";
+    ctx.stats.transformed++;
+    return users;
+  })
+  .load(async (users, ctx) => {
+    console.log(`Loading ${ctx.stats.transformed} records`);
+    await db.save(users);
+  });
+```
+
+## Events
+
+```ts
+pipeline
+  .on("start",     ({ ctx }) => console.log(`Run ${ctx.runId} started`))
+  .on("extract",   ({ data }) => console.log(`Extracted`, data))
+  .on("transform", ({ data }) => console.log(`Transformed`, data))
+  .on("load",      ({ ctx }) => console.log(`Loaded ${ctx.stats.loaded} records`))
+  .on("finish",    ({ ctx }) => console.log(`Done in`, ctx))
+  .on("error",     ({ error }) => console.error(`Failed:`, error));
+```
+
+## Error Handling
+
+Errors are caught automatically. The pipeline never throws — check `result.success`.
+
+```ts
+const result = await pipeline.run();
+
+if (!result.success) {
+  console.error(result.error?.message);
+}
+```
+
+## Options
+
+```ts
+const pipeline = new Pipeline({
+  silent: true,       // disable all built-in logs
+  logger: myLogger,   // provide your own logger ({ info, warn, error, debug })
+});
+```
+
+## PipelineResult
+
+```ts
+{
+  runId: string;
+  success: boolean;
+  durationMs: number;
+  data?: T;
+  error?: Error;
+  stats: {
+    extracted: number;
+    transformed: number;
+    loaded: number;
+    errors: number;
+  };
+}
+```
+
+## License
+
+MIT

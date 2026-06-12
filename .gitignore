@@ -1,0 +1,16 @@
+﻿node_modules/
+.env
+logs/
+dist/
+.DS_Store
+.vscode/
+.idea/
+/docs.developers.clio.comapi-reference.pdf
+/openapi.json
+/Schema.rtf
+/prev code
+/Webhooks.rtf
+.cursor
+tmp
+.claude/
+
