@@ -10,8 +10,16 @@
     "prepublishOnly": "npm run build && npm test"
   },
   "keywords": ["etl", "pipeline", "extract", "transform", "load", "data"],
-  "author": "maaz",
+  "author": "maazmuhammad713",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maazmuhammad713/etlkit.git"
+  },
+  "homepage": "https://github.com/maazmuhammad713/etlkit#readme",
+  "bugs": {
+    "url": "https://github.com/maazmuhammad713/etlkit/issues"
+  },
   "devDependencies": {
     "@types/jest": "^29.5.12",
     "@types/node": "^20.14.0",
