@@ -1,14 +1,17 @@
 # etlkit
 
-A small, typed ETL library for Node.js. Records stream through your extract, transform and load steps one at a time, so a dataset doesn't have to fit in memory. No runtime dependencies.
+[![npm version](https://img.shields.io/npm/v/etlkit)](https://www.npmjs.com/package/etlkit)
+[![CI](https://github.com/maazmuhammad713/etlkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maazmuhammad713/etlkit/actions/workflows/ci.yml)
 
-> This is the README for version 2, which is still in development. Moving from version 1? See [MIGRATION.md](MIGRATION.md).
+A small, typed ETL library for Node.js. Records stream through your extract, transform and load steps one at a time, so a dataset doesn't have to fit in memory. No runtime dependencies.
 
 ## Install
 
 ```bash
 npm install etlkit
 ```
+
+Tested on Node 22, 24 and 26. Moving from version 1? See the [migration guide](MIGRATION.md).
 
 ## Quick start
 

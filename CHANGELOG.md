@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (in development)
+## 2.0.0 (2026-12-22)
 
 See [MIGRATION.md](MIGRATION.md) for how to update version 1 code.
 
@@ -24,7 +24,7 @@ See [MIGRATION.md](MIGRATION.md) for how to update version 1 code.
 - `failedStep` in results and `error` events.
 - Sources are closed properly when a run fails or stops early.
 
-## 1.0.1
+## 1.0.1 (2026-12-22)
 
 ### Fixed
 
@@ -33,6 +33,6 @@ See [MIGRATION.md](MIGRATION.md) for how to update version 1 code.
 - The failure log message now says which step failed.
 - The README quick start compiles in strict TypeScript, and the context example no longer relies on a counter that was overwritten.
 
-## 1.0.0
+## 1.0.0 (2026-06-05)
 
 - Initial release.
