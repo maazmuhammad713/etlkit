@@ -1,6 +1,6 @@
 {
   "name": "etlkit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A lightweight, extensible ETL framework for Node.js — define extract, transform, and load pipelines with built-in logging, error handling, and events.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
