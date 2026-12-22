@@ -25,14 +25,14 @@ const pipeline = new Pipeline()
 
 const result = await pipeline.run();
 console.log(result.success, result.stats);
-// true { extracted: 1200, transformed: 1150, loaded: 1150, errors: 0 }
+// true { extracted: 1200, transformed: 1150, loaded: 1150, failed: 0 }
 ```
 
 TypeScript follows the record type from step to step. Here `batch` is `{ id: number; email: string }[]`, with no type annotations needed. A pipeline without a `load` step can't be run, and that's a compile error too.
 
 ## Steps
 
-Each step function can be sync or async, and receives the run's [context](#context) as its last argument.
+Each step function can be sync or async, and receives the run's [context](#context) after its data.
 
 | Step | Receives | Returns |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Each step function can be sync or async, and receives the run's [context](#conte
 | `transform(fn)` | One record | The new record, of any type |
 | `filter(fn)` | One record | `true` to keep it |
 | `pipe(fn)` | The whole stream | A new stream |
-| `load(fn, { batchSize })` | An array of up to `batchSize` records (default 100) | |
+| `load(fn, options)` | An array of up to `batchSize` records (default 100) | |
 
 `transform`, `filter` and `pipe` can be used any number of times, in any order. They return a new pipeline and leave the original unchanged, so chain the calls or keep the returned value.
 
@@ -91,10 +91,67 @@ if (!result.success) {
 | `runId` | Unique ID of this run |
 | `success` | Whether every step finished |
 | `durationMs` | How long the run took |
-| `stats` | `extracted`, `transformed`, `loaded` and `errors` counts |
+| `stats` | `extracted`, `transformed`, `loaded` and `failed` counts |
 | `error`, `failedStep` | Set only when `success` is `false` |
 
-The first error stops the run. Batches loaded before it **stay loaded**, and `stats.loaded` says how many records that was. If you need all or nothing, use a transaction in your own code, or make `load` safe to repeat.
+Unless you [handle bad records](#bad-records), the first error stops the run. Batches loaded before it **stay loaded**, and `stats.loaded` says how many records that was. If you need all or nothing, use a transaction in your own code, or make `load` safe to repeat.
+
+## Retries and timeouts
+
+`transform`, `filter` and `load` can retry when they fail, and limit how long each attempt takes:
+
+```ts
+new Pipeline()
+  .extract(() => fetchUsers())
+  .load((batch, ctx, signal) => postUsers(batch, { signal }), {
+    retries: 3, // up to 4 attempts in total
+    timeoutMs: 5_000, // per attempt
+  });
+```
+
+| Option | Meaning |
+| --- | --- |
+| `retries` | Extra attempts after the first. Default 0. |
+| `delayMs` | Wait before the first retry, doubling each time and partly random. Default 200. |
+| `maxDelayMs` | Longest wait between attempts. Default 30,000. |
+| `timeoutMs` | Time limit for each attempt. No limit by default. |
+| `shouldRetry(error)` | Return `false` for errors that trying again can't fix. |
+
+- **Make `load` safe to repeat** before you retry it, for example with an upsert. A failed attempt may have written some records already.
+- **Pass `signal` on** to whatever does the work. A timeout aborts it, but code that ignores it keeps running in the background. It's `undefined` when there's no `timeoutMs`.
+
+A source can't be restarted halfway through, so `extract` has no retry options. Use the `retry` function around each request instead. It takes the same options, with 3 retries by default.
+
+```ts
+import { Pipeline, retry } from "etlkit";
+
+new Pipeline().extract(async function* () {
+  for (let page = 1; ; page++) {
+    const users = await retry(() => fetchPage(page));
+    if (users.length === 0) return;
+    yield* users;
+  }
+});
+```
+
+## Bad records
+
+By default, one broken record stops the run. Add `onBadRecord` to set broken records aside and carry on:
+
+```ts
+const pipeline = new Pipeline({
+  onBadRecord: async ({ record, error, step }) => {
+    await saveForLater({ record, step, reason: error.message });
+  },
+  maxBadRecords: 100, // stop if there are more, because something bigger is probably wrong
+});
+```
+
+- It covers `transform`, `filter` and `load`, once any retries are used up. Errors in `extract` and `pipe` still stop the run.
+- `record` is the value the failing step received.
+- When `load` fails, every record in that batch is set aside, because etlkit can't tell which one caused it. Use a smaller `batchSize` to set aside fewer good records.
+- A run that sets records aside still has `success: true`, so check `stats.failed`.
+- If `onBadRecord` itself fails, the run stops, so no record is lost silently.
 
 ## Context
 

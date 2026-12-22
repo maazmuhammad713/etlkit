@@ -11,10 +11,14 @@ See [MIGRATION.md](MIGRATION.md) for how to update version 1 code.
 - Transforms can change the record type, and TypeScript checks each step against the one before it.
 - Steps must be added in order, and each returns a new pipeline.
 - `result.data` and the `extract` and `transform` events are gone.
+- `stats.errors` is replaced by `stats.failed`, the number of records given to `onBadRecord`.
 
 ### Added
 
 - `filter` and `pipe` steps.
+- Retries with increasing waits, and timeouts, for `transform`, `filter` and `load`.
+- A `retry` function for requests inside `extract`.
+- `onBadRecord` and `maxBadRecords`, to set broken records aside instead of stopping the run.
 - `failedStep` in results and `error` events.
 - Sources are closed properly when a run fails or stops early.
 
