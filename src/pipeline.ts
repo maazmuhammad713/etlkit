@@ -24,6 +24,10 @@ export interface PipelineResult<T> {
   stats: PipelineContext["stats"];
 }
 
+function toError(err: unknown): Error {
+  return err instanceof Error ? err : new Error(String(err));
+}
+
 export class Pipeline<T = unknown> {
   private extractFn?: ExtractFn<T>;
   private transformFns: TransformFn<T>[] = [];
@@ -69,6 +73,7 @@ export class Pipeline<T = unknown> {
     };
 
     const startTime = Date.now();
+    let currentStep = "extract";
     this.emit("start", ctx);
     this.logger.info(`Run ${ctx.runId} started`);
 
@@ -83,6 +88,7 @@ export class Pipeline<T = unknown> {
       // Transform
       let data = extracted;
       for (let i = 0; i < this.transformFns.length; i++) {
+        currentStep = `transform step ${i + 1}/${this.transformFns.length}`;
         this.logger.info(`Transforming (step ${i + 1}/${this.transformFns.length})...`);
         data = await this.transformFns[i](data, ctx);
         ctx.stats.transformed = Array.isArray(data) ? data.length : 1;
@@ -90,6 +96,7 @@ export class Pipeline<T = unknown> {
       }
 
       // Load
+      currentStep = "load";
       this.logger.info("Loading...");
       await this.loadFn(data, ctx);
       if (ctx.stats.loaded === 0) {
@@ -104,9 +111,9 @@ export class Pipeline<T = unknown> {
 
       return { runId: ctx.runId, success: true, durationMs, data, stats: ctx.stats };
     } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err));
+      const error = toError(err);
       ctx.stats.errors++;
-      this.logger.error(`Run ${ctx.runId} failed: ${error.message}`);
+      this.logger.error(`Run ${ctx.runId} failed during ${currentStep}: ${error.message}`);
       this.emit("error", ctx, undefined, error);
 
       return {
@@ -121,6 +128,17 @@ export class Pipeline<T = unknown> {
 
   private emit(event: PipelineEvent, ctx: PipelineContext, data?: T, error?: Error): void {
     const payload: PipelineEventPayload<T> = { event, ctx, data, error };
-    (this.listeners.get(event) ?? []).forEach((h) => h(payload));
+    const onFailure = (err: unknown) =>
+      this.logger.warn(`Listener for "${event}" failed: ${toError(err).message}`);
+
+    // Listeners only observe a run, so their failures must never change its outcome.
+    for (const handler of this.listeners.get(event) ?? []) {
+      try {
+        // Handlers are typed as returning void, but async functions are allowed too.
+        Promise.resolve(handler(payload)).catch(onFailure);
+      } catch (err) {
+        onFailure(err);
+      }
+    }
   }
 }

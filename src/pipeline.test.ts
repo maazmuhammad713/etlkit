@@ -120,4 +120,98 @@ describe("Pipeline", () => {
 
     expect(r1.runId).not.toBe(r2.runId);
   });
+
+  describe("listener errors", () => {
+    const createLogger = () => ({
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+    });
+
+    it("keeps a run successful when a listener throws after load", async () => {
+      const logger = createLogger();
+      const loaded: number[] = [];
+
+      const result = await new Pipeline<number[]>({ logger })
+        .extract(async () => [1, 2, 3])
+        .load(async (data) => { loaded.push(...data); })
+        .on("finish", () => { throw new Error("listener bug"); })
+        .run();
+
+      expect(loaded).toEqual([1, 2, 3]);
+      expect(result.success).toBe(true);
+      expect(result.stats.errors).toBe(0);
+      expect(logger.warn).toHaveBeenCalledWith('Listener for "finish" failed: listener bug');
+    });
+
+    it("does not reject when a start listener throws", async () => {
+      const result = await new Pipeline<number[]>({ silent: true })
+        .extract(async () => [1])
+        .load(async () => {})
+        .on("start", () => { throw new Error("listener bug"); })
+        .run();
+
+      expect(result.success).toBe(true);
+    });
+
+    it("returns the original error when an error listener throws", async () => {
+      const result = await new Pipeline<number[]>({ silent: true })
+        .extract(async () => { throw new Error("Source unavailable"); })
+        .load(async () => {})
+        .on("error", () => { throw new Error("listener bug"); })
+        .run();
+
+      expect(result.success).toBe(false);
+      expect(result.error?.message).toBe("Source unavailable");
+    });
+
+    it("catches rejections from async listeners", async () => {
+      const logger = createLogger();
+
+      const result = await new Pipeline<number[]>({ logger })
+        .extract(async () => [1])
+        .load(async () => {})
+        .on("finish", async () => { throw new Error("async listener bug"); })
+        .run();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(result.success).toBe(true);
+      expect(logger.warn).toHaveBeenCalledWith('Listener for "finish" failed: async listener bug');
+    });
+
+    it("still calls the remaining listeners when one throws", async () => {
+      const second = jest.fn();
+
+      await new Pipeline<number[]>({ silent: true })
+        .extract(async () => [1])
+        .load(async () => {})
+        .on("load", () => { throw new Error("listener bug"); })
+        .on("load", second)
+        .run();
+
+      expect(second).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it.each([
+    ["extract", "extract"],
+    ["transform", "transform step 2/2"],
+    ["load", "load"],
+  ])("logs which step failed (%s)", async (failing, label) => {
+    const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() };
+    const failIf = (step: string) => {
+      if (step === failing) throw new Error("boom");
+    };
+
+    const result = await new Pipeline<number[]>({ logger })
+      .extract(async () => { failIf("extract"); return [1]; })
+      .transform(async (data) => data)
+      .transform(async (data) => { failIf("transform"); return data; })
+      .load(async () => { failIf("load"); })
+      .run();
+
+    expect(result.error?.message).toBe("boom");
+    expect(logger.error).toHaveBeenCalledWith(`Run ${result.runId} failed during ${label}: boom`);
+  });
 });
