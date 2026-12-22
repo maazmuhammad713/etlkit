@@ -1,9 +1,19 @@
 import { randomUUID } from "crypto";
-import { PipelineContext, PipelineStats } from "./types";
+import { Logger } from "./logger";
+import { Attempt, runAttempts } from "./retry";
+import { BadRecordHandler, PipelineContext, PipelineStats, StepOptions } from "./types";
+
+export interface RunSettings {
+  logger: Logger;
+  onBadRecord?: BadRecordHandler;
+  maxBadRecords: number;
+}
+
+type Outcome<R> = { ok: true; value: R } | { ok: false };
 
 /** State of a single run, so one pipeline can be run many times, even concurrently. */
 export class Run {
-  readonly stats: PipelineStats = { extracted: 0, transformed: 0, loaded: 0, errors: 0 };
+  readonly stats: PipelineStats = { extracted: 0, transformed: 0, loaded: 0, failed: 0 };
   readonly ctx: PipelineContext = {
     runId: randomUUID(),
     startedAt: new Date(),
@@ -11,6 +21,8 @@ export class Run {
     meta: {},
   };
   private readonly origins = new Map<unknown, string>();
+
+  constructor(private readonly settings: RunSettings) {}
 
   /**
    * Remembers which step an error came from. Errors travel through every later step
@@ -24,12 +36,54 @@ export class Run {
     return this.origins.get(err) ?? "unknown step";
   }
 
-  async attempt<R>(step: string, fn: () => R | Promise<R>): Promise<R> {
+  /**
+   * Runs a step's function on some records, with retries. If it still fails, the records
+   * go to `onBadRecord` when there is one. Otherwise the error is thrown and ends the run.
+   */
+  async process<R>(
+    step: string,
+    records: readonly unknown[],
+    options: StepOptions,
+    fn: Attempt<R>,
+  ): Promise<Outcome<R>> {
     try {
-      return await fn();
+      const value = await runAttempts(fn, options, (err, attempt, waitMs) =>
+        this.settings.logger.warn(
+          `${step} failed, retry ${attempt} of ${options.retries} in ${waitMs}ms: ${toError(err).message}`,
+        ),
+      );
+      return { ok: true, value };
     } catch (err) {
-      this.blame(err, step);
-      throw err;
+      if (!this.settings.onBadRecord) {
+        this.blame(err, step);
+        throw err;
+      }
+      await this.reject(this.settings.onBadRecord, records, toError(err), step);
+      return { ok: false };
+    }
+  }
+
+  private async reject(
+    handler: BadRecordHandler,
+    records: readonly unknown[],
+    error: Error,
+    step: string,
+  ): Promise<void> {
+    for (const record of records) {
+      try {
+        await handler({ record, error, step, ctx: this.ctx });
+      } catch (err) {
+        // Carrying on would lose the record without a trace.
+        this.blame(err, "onBadRecord");
+        throw err;
+      }
+      this.stats.failed++;
+    }
+    const { maxBadRecords } = this.settings;
+    if (this.stats.failed > maxBadRecords) {
+      const tooMany = new Error(`More than ${maxBadRecords} bad records. Last error: ${error.message}`);
+      this.blame(tooMany, step);
+      throw tooMany;
     }
   }
 }
