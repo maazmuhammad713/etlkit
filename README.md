@@ -13,7 +13,12 @@ npm install etlkit
 ```ts
 import { Pipeline } from "etlkit";
 
-const pipeline = new Pipeline();
+interface User {
+  name: string;
+  email: string;
+}
+
+const pipeline = new Pipeline<User[]>();
 
 pipeline
   .extract(async () => {
@@ -53,14 +58,16 @@ pipeline
   })
   .transform(async (users, ctx) => {
     ctx.meta.source = "users-api";
-    ctx.stats.transformed++;
+    ctx.meta.withEmail = users.filter((u) => u.email).length;
     return users;
   })
   .load(async (users, ctx) => {
-    console.log(`Loading ${ctx.stats.transformed} records`);
+    console.log(`${ctx.meta.withEmail} of ${ctx.stats.transformed} users have an email`);
     await db.save(users);
   });
 ```
+
+`ctx.stats` is filled in for you after each step. Use `ctx.meta` for your own values.
 
 ## Events
 
@@ -74,9 +81,11 @@ pipeline
   .on("error",     ({ error }) => console.error(`Failed:`, error));
 ```
 
+Listeners only observe a run. If one throws or rejects, the error is logged as a warning and the run carries on.
+
 ## Error Handling
 
-Errors are caught automatically. The pipeline never throws — check `result.success`.
+Errors thrown by your steps are caught and returned, so check `result.success`. The log message says which step failed. `run()` only rejects when the pipeline has no extract or load step.
 
 ```ts
 const result = await pipeline.run();
