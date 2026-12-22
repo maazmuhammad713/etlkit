@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.0 (in development)
+
+See [MIGRATION.md](MIGRATION.md) for how to update version 1 code.
+
+### Changed (breaking)
+
+- Records stream through the pipeline one at a time instead of being held in memory together.
+- `load` receives records in batches, 100 at a time unless you set `batchSize`.
+- Transforms can change the record type, and TypeScript checks each step against the one before it.
+- Steps must be added in order, and each returns a new pipeline.
+- `result.data` and the `extract` and `transform` events are gone.
+
+### Added
+
+- `filter` and `pipe` steps.
+- `failedStep` in results and `error` events.
+- Sources are closed properly when a run fails or stops early.
+
 ## 1.0.1
 
 ### Fixed
