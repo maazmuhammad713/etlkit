@@ -10,3 +10,4 @@ coverage/
 tmp
 .claude/
 test-run.ts
+examples/*/output/

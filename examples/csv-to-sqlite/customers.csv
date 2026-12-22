@@ -1,0 +1,19 @@
+id,name,email,country,signed_up,total_spent
+1,Ava Thompson,ava.thompson@example.com,GB,2026-01-04,120.50
+2,  Liam Chen ,LIAM.CHEN@EXAMPLE.COM,sg,2026-01-09,"$1,250.00"
+3,"Okafor, Chidi",chidi.okafor@example.com,NG,14/01/2026,89.99
+4,Sofia Rossi,,IT,2026-01-15,45.00
+5,"Marie ""Mimi"" Dubois",mimi.dubois@example.com,fr,2026-01-18,310.75
+6,Noah Williams,noah.williams@example.com,US,2026-02-30,72.10
+7,Ava Thompson,Ava.Thompson@example.com,GB,2026-01-04,120.50
+
+8,Yuki Tanaka,yuki.tanaka@example.com,JP,02/02/2026,"¥9,800"
+9,Omar Farouk,omar.farouk@example.com,EG,2026-02-05
+10,"Isabella
+Garcia",isabella.garcia@example.com,ES,2026-02-11,0
+11,Ethan Brown,ethan.brown.example.com,CA,2026-02-12,15.25
+12,Zara Ahmed,zara.ahmed@example.com,PK,2026-02-19,$64.00
+13,Lucas Silva,lucas.silva@example.com,br,28/02/2026,199.90
+14,Mia Novak,mia.novak@example.com,HR,2026-03-01,n/a
+15,Liam Chen,liam.chen@example.com,SG,2026-01-09,"$1,250.00"
+16,Hannah Schmidt,hannah.schmidt@example.com,DE,2026-03-07,540.00

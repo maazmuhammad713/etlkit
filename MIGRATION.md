@@ -27,6 +27,7 @@ new Pipeline()
 | `result.data` | Removed, because keeping every record would defeat streaming. Collect records in `load` if you need them. |
 | `extract` and `transform` events | Removed. `load` fires after each batch. |
 | `data` in event payloads | `batch` in `load` events only. |
+| You can import files such as `etlkit/dist/pipeline` | Import everything from `etlkit`. |
 | `stats.errors` | Removed. `success` says whether the run failed, and `stats.failed` counts records given to `onBadRecord`. |
 | You can change `ctx.stats` | It's read-only. Use `ctx.meta` for your own values. |
 

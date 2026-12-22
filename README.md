@@ -30,6 +30,17 @@ console.log(result.success, result.stats);
 
 TypeScript follows the record type from step to step. Here `batch` is `{ id: number; email: string }[]`, with no type annotations needed. A pipeline without a `load` step can't be run, and that's a compile error too.
 
+## Example
+
+[CSV to SQLite](examples/csv-to-sqlite) cleans a messy customer list, loads it into a database, and saves the broken rows with the reason each one failed. To run it, you need Node 22.18 or later:
+
+```bash
+git clone https://github.com/maazmuhammad713/etlkit.git
+cd etlkit
+npm install
+npm run example
+```
+
 ## Steps
 
 Each step function can be sync or async, and receives the run's [context](#context) after its data.
