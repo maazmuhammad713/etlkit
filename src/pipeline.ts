@@ -1,4 +1,5 @@
 import {
+  BadRecordHandler,
   EventHandler,
   ExtractFn,
   FilterFn,
@@ -10,16 +11,25 @@ import {
   PipelineEvents,
   PipelineResult,
   Records,
+  StepOptions,
   TransformFn,
 } from "./types";
 import { Logger, defaultLogger, silentLogger } from "./logger";
-import { Run, toError } from "./run";
+import { checkRetryOptions } from "./retry";
+import { Run, RunSettings, toError } from "./run";
 
 const DEFAULT_BATCH_SIZE = 100;
 
 export interface PipelineOptions {
   logger?: Logger;
   silent?: boolean;
+  /**
+   * Receives records that a `transform`, `filter` or `load` step failed on, so the run can
+   * go on without them. Without it, the first error ends the run.
+   */
+  onBadRecord?: BadRecordHandler;
+  /** Ends the run once there are more bad records than this. No limit by default. */
+  maxBadRecords?: number;
 }
 
 /** Starts reading records for one run. Nothing is read until the result is iterated. */
@@ -27,14 +37,25 @@ type Open<T> = (run: Run) => AsyncIterable<T>;
 
 /** The start of every pipeline. Call `extract` to say where records come from. */
 export class Pipeline {
-  private readonly logger: Logger;
+  private readonly settings: RunSettings;
 
   constructor(options: PipelineOptions = {}) {
-    this.logger = options.silent ? silentLogger : (options.logger ?? defaultLogger);
+    const { onBadRecord, maxBadRecords = Infinity } = options;
+    if (!(maxBadRecords >= 0)) {
+      throw new RangeError(`maxBadRecords must be 0 or more, got ${maxBadRecords}.`);
+    }
+    if (options.maxBadRecords !== undefined && !onBadRecord) {
+      throw new TypeError("maxBadRecords needs an onBadRecord handler to receive the records.");
+    }
+    this.settings = {
+      logger: options.silent ? silentLogger : (options.logger ?? defaultLogger),
+      onBadRecord,
+      maxBadRecords,
+    };
   }
 
   extract<T>(fn: ExtractFn<T>): PipelineBuilder<T> {
-    return new PipelineBuilder<T>(this.logger, async function* (run) {
+    return new PipelineBuilder<T>(this.settings, async function* (run) {
       try {
         const records = await fn(run.ctx);
         assertRecords(records);
@@ -57,27 +78,34 @@ export class Pipeline {
 export class PipelineBuilder<T> {
   /** @internal */
   constructor(
-    private readonly logger: Logger,
+    private readonly settings: RunSettings,
     private readonly open: Open<T>,
     private readonly stepCount = 0,
   ) {}
 
   /** Turns each record into another one, which may have a different type. */
-  transform<Out>(fn: TransformFn<T, Out>): PipelineBuilder<Out> {
+  transform<Out>(fn: TransformFn<T, Out>, options: StepOptions = {}): PipelineBuilder<Out> {
+    checkRetryOptions(options);
     return this.addStep("transform", async function* (records, run, step): AsyncGenerator<Out> {
       for await (const record of records) {
-        yield await run.attempt(step, () => fn(record, run.ctx));
+        const result = await run.process(step, [record], options, (signal) => fn(record, run.ctx, signal));
+        if (result.ok) yield result.value;
       }
     });
   }
 
   /** Keeps only the records for which `fn` returns true. */
-  filter<Out extends T>(fn: (record: T, ctx: PipelineContext) => record is Out): PipelineBuilder<Out>;
-  filter(fn: FilterFn<T>): PipelineBuilder<T>;
-  filter(fn: FilterFn<T>): PipelineBuilder<T> {
+  filter<Out extends T>(
+    fn: (record: T, ctx: PipelineContext, signal?: AbortSignal) => record is Out,
+    options?: StepOptions,
+  ): PipelineBuilder<Out>;
+  filter(fn: FilterFn<T>, options?: StepOptions): PipelineBuilder<T>;
+  filter(fn: FilterFn<T>, options: StepOptions = {}): PipelineBuilder<T> {
+    checkRetryOptions(options);
     return this.addStep("filter", async function* (records, run, step): AsyncGenerator<T> {
       for await (const record of records) {
-        if (await run.attempt(step, () => fn(record, run.ctx))) yield record;
+        const result = await run.process(step, [record], options, (signal) => fn(record, run.ctx, signal));
+        if (result.ok && result.value) yield record;
       }
     });
   }
@@ -96,11 +124,12 @@ export class PipelineBuilder<T> {
 
   /** Writes records in batches. The next batch is not read until `fn` is done. */
   load(fn: LoadFn<T>, options: LoadOptions = {}): RunnablePipeline<T> {
+    checkRetryOptions(options);
     const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE;
     if (batchSize !== Infinity && !(Number.isInteger(batchSize) && batchSize > 0)) {
       throw new RangeError(`batchSize must be a positive whole number or Infinity, got ${batchSize}.`);
     }
-    return new RunnablePipeline<T>(this.logger, this.open, fn, batchSize);
+    return new RunnablePipeline<T>(this.settings, this.open, fn, batchSize, options);
   }
 
   private addStep<Out>(
@@ -109,7 +138,7 @@ export class PipelineBuilder<T> {
   ): PipelineBuilder<Out> {
     const position = this.stepCount + 1;
     const step = `${kind} step ${position}`;
-    return new PipelineBuilder<Out>(this.logger, (run) => apply(this.open(run), run, step), position);
+    return new PipelineBuilder<Out>(this.settings, (run) => apply(this.open(run), run, step), position);
   }
 }
 
@@ -124,10 +153,11 @@ export class RunnablePipeline<T> {
 
   /** @internal */
   constructor(
-    private readonly logger: Logger,
+    private readonly settings: RunSettings,
     private readonly open: Open<T>,
     private readonly loadFn: LoadFn<T>,
     private readonly batchSize: number,
+    private readonly options: StepOptions,
   ) {}
 
   on<E extends PipelineEvent>(event: E, handler: EventHandler<T, E>): this {
@@ -137,11 +167,12 @@ export class RunnablePipeline<T> {
 
   /** Never rejects because of a failing step: check `success` on the result. */
   async run(): Promise<PipelineResult> {
-    const run = new Run();
+    const run = new Run(this.settings);
     const { ctx, stats } = run;
+    const { logger } = this.settings;
     const startTime = Date.now();
 
-    this.logger.info(`Run ${ctx.runId} started`);
+    logger.info(`Run ${ctx.runId} started`);
     this.emit("start", { ctx });
 
     try {
@@ -159,31 +190,32 @@ export class RunnablePipeline<T> {
       const error = toError(err);
       const failedStep = run.originOf(err);
       const durationMs = Date.now() - startTime;
-      stats.errors++;
-      this.logger.error(`Run ${ctx.runId} failed during ${failedStep}: ${error.message}`);
+      logger.error(`Run ${ctx.runId} failed during ${failedStep}: ${error.message}`);
       this.emit("error", { ctx, error, failedStep });
       return { runId: ctx.runId, success: false, durationMs, stats, error, failedStep };
     }
 
     const durationMs = Date.now() - startTime;
-    this.logger.info(
-      `Run ${ctx.runId} finished in ${durationMs}ms (${stats.extracted} extracted, ${stats.loaded} loaded)`,
+    logger.info(
+      `Run ${ctx.runId} finished in ${durationMs}ms (${stats.extracted} extracted, ${stats.loaded} loaded, ${stats.failed} failed)`,
     );
     this.emit("finish", { ctx, durationMs });
     return { runId: ctx.runId, success: true, durationMs, stats };
   }
 
   private async loadBatch(batch: T[], run: Run): Promise<void> {
-    // Counted up front in case `load` empties the array it is given.
-    const size = batch.length;
-    await run.attempt("load", () => this.loadFn(batch, run.ctx));
-    run.stats.loaded += size;
+    // Each attempt gets its own copy, so a `load` that empties its batch can still be retried.
+    const result = await run.process("load", batch, this.options, (signal) =>
+      this.loadFn([...batch], run.ctx, signal),
+    );
+    if (!result.ok) return;
+    run.stats.loaded += batch.length;
     this.emit("load", { ctx: run.ctx, batch });
   }
 
   private emit<E extends PipelineEvent>(event: E, payload: PipelineEvents<T>[E]): void {
     const onFailure = (err: unknown) =>
-      this.logger.warn(`Listener for "${event}" failed: ${toError(err).message}`);
+      this.settings.logger.warn(`Listener for "${event}" failed: ${toError(err).message}`);
 
     // Listeners only observe a run, so their failures must never change its outcome.
     for (const handler of this.listeners[event]) {

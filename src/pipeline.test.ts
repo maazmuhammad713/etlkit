@@ -84,7 +84,7 @@ describe("reading and transforming records", () => {
       .run();
 
     expect(out.items).toEqual(["a"]);
-    expect(result.stats).toEqual({ extracted: 3, transformed: 1, loaded: 1, errors: 0 });
+    expect(result.stats).toEqual({ extracted: 3, transformed: 1, loaded: 1, failed: 0 });
   });
 
   it("can split records with pipe", async () => {
@@ -209,7 +209,7 @@ describe("failures", () => {
   ])("reports the failed step: %s", async (failedStep, build) => {
     const result = await build().run();
 
-    expect(result).toMatchObject({ success: false, failedStep, stats: { errors: 1 } });
+    expect(result).toMatchObject({ success: false, failedStep });
     expect(result.error?.message).toBe("boom");
   });
 
@@ -224,7 +224,7 @@ describe("failures", () => {
 
     expect(result.failedStep).toBe("extract");
     expect(out.items).toEqual([1, 2]);
-    expect(result.stats).toEqual({ extracted: 3, transformed: 3, loaded: 2, errors: 1 });
+    expect(result.stats).toEqual({ extracted: 3, transformed: 3, loaded: 2, failed: 0 });
   });
 
   it("closes the source when load fails, and keeps the load error", async () => {

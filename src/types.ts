@@ -1,3 +1,5 @@
+import { RetryOptions } from "./retry";
+
 export interface PipelineStats {
   /** Records read from the source. */
   extracted: number;
@@ -5,7 +7,8 @@ export interface PipelineStats {
   transformed: number;
   /** Records in batches that `load` finished without an error. */
   loaded: number;
-  errors: number;
+  /** Records given to `onBadRecord` instead of continuing. */
+  failed: number;
 }
 
 export interface PipelineContext {
@@ -23,15 +26,40 @@ type MaybePromise<T> = T | Promise<T>;
 export type Records<T> = Iterable<T> | AsyncIterable<T>;
 
 export type ExtractFn<T> = (ctx: PipelineContext) => MaybePromise<Records<T>>;
-export type TransformFn<In, Out> = (record: In, ctx: PipelineContext) => MaybePromise<Out>;
-export type FilterFn<T> = (record: T, ctx: PipelineContext) => MaybePromise<boolean>;
+export type TransformFn<In, Out> = (
+  record: In,
+  ctx: PipelineContext,
+  signal?: AbortSignal,
+) => MaybePromise<Out>;
+export type FilterFn<T> = (
+  record: T,
+  ctx: PipelineContext,
+  signal?: AbortSignal,
+) => MaybePromise<boolean>;
 export type PipeFn<In, Out> = (records: AsyncIterable<In>, ctx: PipelineContext) => AsyncIterable<Out>;
-export type LoadFn<T> = (batch: T[], ctx: PipelineContext) => MaybePromise<void>;
+export type LoadFn<T> = (
+  batch: T[],
+  ctx: PipelineContext,
+  signal?: AbortSignal,
+) => MaybePromise<void>;
 
-export interface LoadOptions {
+/** Steps don't retry and have no time limit unless you set these. */
+export type StepOptions = RetryOptions;
+
+export interface LoadOptions extends StepOptions {
   /** Most records passed to `load` at once. Defaults to 100. */
   batchSize?: number;
 }
+
+export interface BadRecord {
+  /** The record as the failing step received it. */
+  record: unknown;
+  error: Error;
+  step: string;
+  ctx: PipelineContext;
+}
+
+export type BadRecordHandler = (bad: BadRecord) => unknown;
 
 export interface PipelineEvents<T> {
   start: { ctx: PipelineContext };
