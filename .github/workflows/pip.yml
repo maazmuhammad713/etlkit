@@ -1,0 +1,76 @@
+name: Pip
+
+# Pip the rabbit dances on a pull request while CI runs, then says how it went.
+# This runs with write access, so it must never check out or run code from the pull request.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [requested, completed]
+
+# If the result arrives while the "running" update is still going, the result wins.
+concurrency:
+  group: pip-${{ github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          STATE: ${{ github.event.workflow_run.conclusion || 'running' }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          case "$STATE" in
+            running)
+              image=dancing
+              lines=(
+                "Pip is dancing on the pipes while the tests run. It's a load test."
+                "Tests are flowing. Pip has put on the inspection playlist."
+                "Checking for leaks on three versions of Node. Dancing is part of the process."
+              ) ;;
+            success)
+              image=passed
+              lines=(
+                "No leaks! Every test passed. Pip is having a carrot."
+                "All clear. The records flow, and so does Pip."
+                "Watertight on every version of Node. Lovely plumbing."
+              ) ;;
+            failure | timed_out)
+              image=failed
+              lines=(
+                "Pip found a leak. It happens to every pipe."
+                "Something is dripping. Pip has fetched the big spanner."
+                "The tests sprang a leak. Nothing a little plumbing can't fix."
+              ) ;;
+            *) exit 0 ;;
+          esac
+
+          # Skips runs for older commits, so a late result can't replace a newer one.
+          pr=$(gh api --method GET "repos/$REPO/pulls" -f state=open -f "head=$HEAD" \
+            --jq "map(select(.head.sha == \"$SHA\"))[0].number // empty")
+          [ -n "$pr" ] || exit 0
+
+          marker="<!-- pip-the-rabbit -->"
+          body="$marker
+          <img src=\"https://raw.githubusercontent.com/$REPO/main/.github/pip/$image.svg\" width=\"180\" alt=\"\">
+
+          **${lines[RANDOM % ${#lines[@]}]}**
+
+          [See the test run]($RUN_URL)"
+
+          comments=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          if [ -n "$comments" ]; then
+            gh api --silent --method PATCH "repos/$REPO/issues/comments/${comments%%$'\n'*}" -f "body=$body"
+          else
+            gh api --silent --method POST "repos/$REPO/issues/$pr/comments" -f "body=$body"
+          fi
