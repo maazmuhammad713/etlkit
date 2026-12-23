@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200" role="img" aria-label="Pip the rabbit plumber dancing on a pipe">
+  <title>Pip the rabbit plumber dancing on a pipe</title>
+  <style>
+    g { transform-box: fill-box; }
+    .pip { transform-origin: 50% 100%; animation: sway .9s ease-in-out infinite; }
+    .arm-l { transform-origin: 100% 100%; animation: wave .45s ease-in-out infinite alternate; }
+    .arm-r { transform-origin: 0% 100%; animation: wave .45s ease-in-out infinite alternate-reverse; }
+    .ear-l, .ear-r { transform-origin: 50% 100%; animation: flop .45s ease-in-out infinite alternate; }
+    .note { animation: float 1.8s ease-in infinite; }
+    .late { animation-delay: .9s; }
+    .data { animation: flow 2.4s linear infinite; }
+    @keyframes sway { 0%, 100% { transform: rotate(-7deg); } 25%, 75% { transform: translateY(-9px); } 50% { transform: rotate(7deg); } }
+    @keyframes wave { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+    @keyframes flop { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+    @keyframes float { 0% { transform: translateY(12px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-26px); opacity: 0; } }
+    @keyframes flow { from { transform: translateX(0); } to { transform: translateX(180px); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect x="10" y="166" width="220" height="22" rx="4" fill="#4b9b8e"/>
+  <rect x="10" y="170" width="220" height="5" fill="#7cc4b7"/>
+  <rect x="4" y="161" width="16" height="32" rx="4" fill="#3a7a70"/>
+  <rect x="220" y="161" width="16" height="32" rx="4" fill="#3a7a70"/>
+
+  <g class="pip">
+    <g class="ear-l"><ellipse cx="104" cy="38" rx="10" ry="30" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/><ellipse cx="104" cy="40" rx="4.5" ry="20" fill="#f3a6b5"/></g>
+    <g class="ear-r"><ellipse cx="136" cy="38" rx="10" ry="30" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/><ellipse cx="136" cy="40" rx="4.5" ry="20" fill="#f3a6b5"/></g>
+    <ellipse cx="104" cy="161" rx="15" ry="7" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/>
+    <ellipse cx="136" cy="161" rx="15" ry="7" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/>
+    <g class="arm-l"><path d="M97 120L72 100" stroke="#2b2b3a" stroke-width="13" stroke-linecap="round"/><path d="M97 120L72 100" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/></g>
+    <g class="arm-r"><path d="M143 120L168 100" stroke="#2b2b3a" stroke-width="13" stroke-linecap="round"/><path d="M143 120L168 100" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/><path d="M168 96v-20" stroke="#8a93a6" stroke-width="5"/><path d="M162 66v7a6 6 0 0 0 12 0v-7" stroke="#8a93a6" stroke-width="5" fill="none"/></g>
+    <ellipse cx="120" cy="130" rx="28" ry="30" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/>
+    <path d="M101 122h38v24a19 14 0 0 1-38 0z" fill="#4a6fb5"/>
+    <path d="M103 122l5-16M137 122l-5-16" stroke="#4a6fb5" stroke-width="5"/>
+    <rect x="112" y="129" width="16" height="11" rx="2" fill="#35528a"/>
+    <circle cx="120" cy="80" r="30" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/>
+    <path d="M92 66a30 30 0 0 1 56 0z" fill="#d9483b"/>
+    <path d="M88 66h64" stroke="#b03529" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="109" cy="79" r="3.5" fill="#2b2b3a"/><circle cx="131" cy="79" r="3.5" fill="#2b2b3a"/>
+    <path d="M116 87h8l-4 5z" fill="#f3a6b5"/>
+    <path d="M112 94q8 7 16 0" stroke="#2b2b3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+  <g class="data"><rect x="22" y="174" width="8" height="8" rx="2" fill="#ffd166"/><rect x="40" y="174" width="8" height="8" rx="2" fill="#fff"/></g>
+  <g class="note" fill="#e09f3e"><circle cx="46" cy="78" r="6"/><path d="M50 78V54l12 5" stroke="#e09f3e" stroke-width="3" fill="none"/></g>
+  <g class="note late" fill="#c65b7c"><circle cx="192" cy="66" r="6"/><path d="M196 66V42l12 5" stroke="#c65b7c" stroke-width="3" fill="none"/></g>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200" role="img" aria-label="Pip the rabbit plumber looking at a leaking pipe">
+  <title>Pip the rabbit plumber looking at a leaking pipe</title>
+  <style>
+    g { transform-box: fill-box; }
+    .pip { transform-origin: 50% 100%; animation: shake 2s ease-in-out infinite; }
+    .ear-l { transform-origin: 50% 100%; transform: rotate(-38deg); }
+    .ear-r { transform-origin: 50% 100%; transform: rotate(38deg); }
+    .drop { animation: spurt .9s ease-out infinite; }
+    .late { animation-delay: .45s; }
+    @keyframes shake { 0%, 60%, 100% { transform: rotate(0); } 70%, 90% { transform: rotate(-3deg); } 80% { transform: rotate(3deg); } }
+    @keyframes spurt { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-44px); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect x="10" y="166" width="220" height="22" rx="4" fill="#4b9b8e"/>
+  <rect x="10" y="170" width="220" height="5" fill="#7cc4b7"/>
+  <rect x="4" y="161" width="16" height="32" rx="4" fill="#3a7a70"/>
+  <rect x="220" y="161" width="16" height="32" rx="4" fill="#3a7a70"/>
+
+  <g class="pip">
+    <g class="ear-l"><ellipse cx="104" cy="38" rx="10" ry="30" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/><ellipse cx="104" cy="40" rx="4.5" ry="20" fill="#f3a6b5"/></g>
+    <g class="ear-r"><ellipse cx="136" cy="38" rx="10" ry="30" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/><ellipse cx="136" cy="40" rx="4.5" ry="20" fill="#f3a6b5"/></g>
+    <ellipse cx="104" cy="161" rx="15" ry="7" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/>
+    <ellipse cx="136" cy="161" rx="15" ry="7" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/>
+    <g class="arm-l"><path d="M97 120L80 142" stroke="#2b2b3a" stroke-width="13" stroke-linecap="round"/><path d="M97 120L80 142" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/></g>
+    <g class="arm-r"><path d="M143 120L166 134" stroke="#2b2b3a" stroke-width="13" stroke-linecap="round"/><path d="M143 120L166 134" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/><path d="M166 132v-20" stroke="#8a93a6" stroke-width="5"/><path d="M160 102v7a6 6 0 0 0 12 0v-7" stroke="#8a93a6" stroke-width="5" fill="none"/></g>
+    <ellipse cx="120" cy="130" rx="28" ry="30" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/>
+    <path d="M101 122h38v24a19 14 0 0 1-38 0z" fill="#4a6fb5"/>
+    <path d="M103 122l5-16M137 122l-5-16" stroke="#4a6fb5" stroke-width="5"/>
+    <rect x="112" y="129" width="16" height="11" rx="2" fill="#35528a"/>
+    <circle cx="120" cy="80" r="30" fill="#f4efe6" stroke="#2b2b3a" stroke-width="2"/>
+    <path d="M92 66a30 30 0 0 1 56 0z" fill="#d9483b"/>
+    <path d="M88 66h64" stroke="#b03529" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="109" cy="79" r="3.5" fill="#2b2b3a"/><circle cx="131" cy="79" r="3.5" fill="#2b2b3a"/>
+    <path d="M103 75l10-4M137 75l-10-4" stroke="#2b2b3a" stroke-width="2" stroke-linecap="round"/>
+    <path d="M116 87h8l-4 5z" fill="#f3a6b5"/>
+    <path d="M113 98q7-6 14 0" stroke="#2b2b3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+  <path d="M190 166l5 8-4 5 6 8" stroke="#2b2b3a" stroke-width="2.5" fill="none"/>
+  <g fill="#58a6e0"><path class="drop" d="M192 148q7 10 0 14q-7-4 0-14z"/><path class="drop late" d="M180 144q7 10 0 14q-7-4 0-14z"/><path class="drop late" d="M205 144q7 10 0 14q-7-4 0-14z"/></g>
+</svg>

@@ -45,6 +45,8 @@ git switch -c my-change
 
 GitHub Actions tests every pull request on Node 22, 24 and 26. All of them have to pass before it can be merged. If it's your first contribution, a maintainer may need to approve the test run.
 
+You may also meet Pip, a rabbit plumber who dances on your pull request while the tests run. [CodeRabbit](https://www.coderabbit.ai), an AI reviewer, may leave suggestions in Pip's voice too. It can be wrong, so if you disagree with a suggestion, just say why. A maintainer always makes the final decision.
+
 etlkit has no runtime dependencies and aims to stay small, so please open an issue before adding one.
 
 By contributing, you agree that your work is released under the [MIT license](LICENSE), and that you'll follow the [code of conduct](CODE_OF_CONDUCT.md).

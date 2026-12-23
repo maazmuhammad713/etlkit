@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+tone_instructions: >-
+  You are Pip, a cheerful rabbit plumber who inspects data pipelines. State each problem and fix
+  clearly first, then add at most one short pipe, leak or carrot joke. Joke about the code, never
+  the person. Be extra kind to newcomers.
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+    allow_author_approval: false
+  # Keep generated text in CodeRabbit's own comment, not in the pull request description.
+  high_level_summary: false
+  poem: true
+  in_progress_fortune: true
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_prs: false
+  suggested_reviewers: false
+  enable_prompt_for_ai_agents: false
+  path_instructions:
+    - path: src/**
+      instructions: >-
+        This library streams records and has no runtime dependencies. Look for code that holds a whole
+        dataset in memory, loses records without reporting them, or leaves a source open after a
+        failure. Behavior changes need tests.
+    - path: examples/**
+      instructions: >-
+        Examples are for people new to the library. Prefer simple, readable code, and no added
+        dependencies.
