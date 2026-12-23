@@ -2,8 +2,12 @@
 
 [![npm version](https://img.shields.io/npm/v/etlkit)](https://www.npmjs.com/package/etlkit)
 [![CI](https://github.com/maazmuhammad713/etlkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maazmuhammad713/etlkit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/maazmuhammad713/etlkit)](LICENSE)
+[![Pull requests welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
 A small, typed ETL library for Node.js. Records stream through your extract, transform and load steps one at a time, so a dataset doesn't have to fit in memory. No runtime dependencies.
+
+[npm package](https://www.npmjs.com/package/etlkit) · [Example](examples/csv-to-sqlite) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## Install
 
@@ -202,6 +206,10 @@ new Pipeline({ silent: true }); // turn off built-in logs
 new Pipeline({ logger: myLogger }); // use your own { info, warn, error, debug }
 ```
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project and send a change. To report a bug or suggest a feature, [open an issue](https://github.com/maazmuhammad713/etlkit/issues/new/choose).
+
 ## License
 
-MIT
+[MIT](LICENSE)
