@@ -167,9 +167,27 @@ const pipeline = new Pipeline({
 
 - It covers `transform`, `filter` and `load`, once any retries are used up. Errors in `extract` and `pipe` still stop the run.
 - `record` is the value the failing step received.
-- When `load` fails, every record in that batch is set aside, because etlkit can't tell which one caused it. Use a smaller `batchSize` to set aside fewer good records.
+- When `load` fails, every record in that batch is set aside, unless you use [`isolateBadRecords`](#finding-the-bad-record-in-a-batch).
 - A run that sets records aside still has `success: true`, so check `stats.failed`.
 - If `onBadRecord` itself fails, the run stops, so no record is lost silently.
+
+### Finding the bad record in a batch
+
+With `isolateBadRecords`, etlkit splits a failed batch in half until only the records that really fail are left, and loads the others. One bad record in a batch of 100 takes about 14 extra calls to `load`.
+
+```ts
+const pipeline = new Pipeline({
+  onBadRecord: ({ record, error }) => saveForLater({ record, reason: error.message }),
+  maxBadRecords: 100,
+})
+  .extract(() => fetchUsers())
+  .load((batch) => db.insertMany(batch), { isolateBadRecords: true });
+```
+
+- **Only use it if a failed `load` saves nothing**, for example because it runs in a transaction, or if loading a record twice does no harm. Otherwise, records can be saved twice.
+- **Set `maxBadRecords` too.** If the database is down, every record fails, and the limit stops the run early.
+- `retries` applies to the full batch and then to single records, not to the parts in between.
+- A batch that times out isn't split. It's set aside whole, because the problem is probably not a record.
 
 ## Context
 

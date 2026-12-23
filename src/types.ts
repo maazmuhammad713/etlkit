@@ -49,6 +49,12 @@ export type StepOptions = RetryOptions;
 export interface LoadOptions extends StepOptions {
   /** Most records passed to `load` at once. Defaults to 100. */
   batchSize?: number;
+  /**
+   * When a batch fails, split it to find the records that cause it, and load the rest.
+   * Only use this if `load` saves all of a batch or none of it, or can safely repeat records.
+   * Needs an `onBadRecord` handler.
+   */
+  isolateBadRecords?: boolean;
 }
 
 export interface BadRecord {

@@ -9,7 +9,7 @@ export interface RunSettings {
   maxBadRecords: number;
 }
 
-type Outcome<R> = { ok: true; value: R } | { ok: false };
+type Outcome<R> = { ok: true; value: R } | { ok: false; error: unknown };
 
 /** State of a single run, so one pipeline can be run many times, even concurrently. */
 export class Run {
@@ -36,16 +36,8 @@ export class Run {
     return this.origins.get(err) ?? "unknown step";
   }
 
-  /**
-   * Runs a step's function on some records, with retries. If it still fails, the records
-   * go to `onBadRecord` when there is one. Otherwise the error is thrown and ends the run.
-   */
-  async process<R>(
-    step: string,
-    records: readonly unknown[],
-    options: StepOptions,
-    fn: Attempt<R>,
-  ): Promise<Outcome<R>> {
+  /** Runs a step's function, with retries, and returns the last error instead of throwing it. */
+  async attempt<R>(step: string, options: StepOptions, fn: Attempt<R>): Promise<Outcome<R>> {
     try {
       const value = await runAttempts(fn, options, (err, attempt, waitMs) =>
         this.settings.logger.warn(
@@ -53,14 +45,18 @@ export class Run {
         ),
       );
       return { ok: true, value };
-    } catch (err) {
-      if (!this.settings.onBadRecord) {
-        this.blame(err, step);
-        throw err;
-      }
-      await this.reject(this.settings.onBadRecord, records, toError(err), step);
-      return { ok: false };
+    } catch (error) {
+      return { ok: false, error };
     }
+  }
+
+  /** Gives records to `onBadRecord` when there is one. Otherwise throws the error, which ends the run. */
+  async giveUp(step: string, records: readonly unknown[], err: unknown): Promise<void> {
+    if (!this.settings.onBadRecord) {
+      this.blame(err, step);
+      throw err;
+    }
+    await this.reject(this.settings.onBadRecord, records, toError(err), step);
   }
 
   private async reject(

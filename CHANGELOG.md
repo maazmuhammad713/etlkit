@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `isolateBadRecords` option for `load`, which splits a failed batch to set aside only the records that cause the failure.
+
 ## 2.0.0 (2026-12-22)
 
 See [MIGRATION.md](MIGRATION.md) for how to update version 1 code.

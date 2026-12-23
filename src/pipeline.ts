@@ -15,7 +15,7 @@ import {
   TransformFn,
 } from "./types";
 import { Logger, defaultLogger, silentLogger } from "./logger";
-import { checkRetryOptions } from "./retry";
+import { checkRetryOptions, TimeoutError } from "./retry";
 import { Run, RunSettings, toError } from "./run";
 
 const DEFAULT_BATCH_SIZE = 100;
@@ -88,8 +88,9 @@ export class PipelineBuilder<T> {
     checkRetryOptions(options);
     return this.addStep("transform", async function* (records, run, step): AsyncGenerator<Out> {
       for await (const record of records) {
-        const result = await run.process(step, [record], options, (signal) => fn(record, run.ctx, signal));
-        if (result.ok) yield result.value;
+        const outcome = await run.attempt(step, options, (signal) => fn(record, run.ctx, signal));
+        if (outcome.ok) yield outcome.value;
+        else await run.giveUp(step, [record], outcome.error);
       }
     });
   }
@@ -104,8 +105,9 @@ export class PipelineBuilder<T> {
     checkRetryOptions(options);
     return this.addStep("filter", async function* (records, run, step): AsyncGenerator<T> {
       for await (const record of records) {
-        const result = await run.process(step, [record], options, (signal) => fn(record, run.ctx, signal));
-        if (result.ok && result.value) yield record;
+        const outcome = await run.attempt(step, options, (signal) => fn(record, run.ctx, signal));
+        if (!outcome.ok) await run.giveUp(step, [record], outcome.error);
+        else if (outcome.value) yield record;
       }
     });
   }
@@ -128,6 +130,9 @@ export class PipelineBuilder<T> {
     const batchSize = options.batchSize ?? DEFAULT_BATCH_SIZE;
     if (batchSize !== Infinity && !(Number.isInteger(batchSize) && batchSize > 0)) {
       throw new RangeError(`batchSize must be a positive whole number or Infinity, got ${batchSize}.`);
+    }
+    if (options.isolateBadRecords && !this.settings.onBadRecord) {
+      throw new TypeError("isolateBadRecords needs an onBadRecord handler to receive the records.");
     }
     return new RunnablePipeline<T>(this.settings, this.open, fn, batchSize, options);
   }
@@ -157,7 +162,7 @@ export class RunnablePipeline<T> {
     private readonly open: Open<T>,
     private readonly loadFn: LoadFn<T>,
     private readonly batchSize: number,
-    private readonly options: StepOptions,
+    private readonly options: LoadOptions,
   ) {}
 
   on<E extends PipelineEvent>(event: E, handler: EventHandler<T, E>): this {
@@ -203,14 +208,29 @@ export class RunnablePipeline<T> {
     return { runId: ctx.runId, success: true, durationMs, stats };
   }
 
-  private async loadBatch(batch: T[], run: Run): Promise<void> {
+  private async loadBatch(batch: T[], run: Run, options: LoadOptions = this.options): Promise<void> {
     // Each attempt gets its own copy, so a `load` that empties its batch can still be retried.
-    const result = await run.process("load", batch, this.options, (signal) =>
-      this.loadFn([...batch], run.ctx, signal),
-    );
-    if (!result.ok) return;
-    run.stats.loaded += batch.length;
-    this.emit("load", { ctx: run.ctx, batch });
+    const outcome = await run.attempt("load", options, (signal) => this.loadFn([...batch], run.ctx, signal));
+    if (outcome.ok) {
+      run.stats.loaded += batch.length;
+      this.emit("load", { ctx: run.ctx, batch });
+      return;
+    }
+
+    // A timeout says the destination is slow, not that a record is bad, so more attempts won't help.
+    const canSplit = options.isolateBadRecords && batch.length > 1 && !(outcome.error instanceof TimeoutError);
+    if (!canSplit) return run.giveUp("load", batch, outcome.error);
+
+    if (options === this.options) {
+      this.settings.logger.warn(
+        `load failed for ${batch.length} records, splitting them to find the bad ones: ${toError(outcome.error).message}`,
+      );
+    }
+    const middle = Math.ceil(batch.length / 2);
+    for (const part of [batch.slice(0, middle), batch.slice(middle)]) {
+      // Splitting is itself another attempt, so only single records are worth retrying.
+      await this.loadBatch(part, run, part.length === 1 ? this.options : { ...this.options, retries: 0 });
+    }
   }
 
   private emit<E extends PipelineEvent>(event: E, payload: PipelineEvents<T>[E]): void {
