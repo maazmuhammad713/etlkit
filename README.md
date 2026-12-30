@@ -7,7 +7,7 @@
 
 A small, typed ETL library for Node.js. Records stream through your extract, transform and load steps one at a time, so a dataset doesn't have to fit in memory. No runtime dependencies.
 
-[npm package](https://www.npmjs.com/package/etlkit) · [Example](examples/csv-to-sqlite) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[npm package](https://www.npmjs.com/package/etlkit) · [Examples](#examples) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## Install
 
@@ -37,15 +37,19 @@ console.log(result.success, result.stats);
 
 TypeScript follows the record type from step to step. Here `batch` is `{ id: number; email: string }[]`, with no type annotations needed. A pipeline without a `load` step can't be run, and that's a compile error too.
 
-## Example
+## Examples
 
-[CSV to SQLite](examples/csv-to-sqlite) cleans a messy customer list, loads it into a database, and saves the broken rows with the reason each one failed. To run it, you need Node 22.18 or later:
+- [CSV to SQLite](examples/csv-to-sqlite) cleans a messy customer list, loads it into a database, and saves the broken rows with the reason each one failed.
+- [Paginated API](examples/paginated-api) reads every page from a local HTTP server, retrying temporary failures, and saves the cleaned records to a JSON file.
+
+To run them, you need Node 22.18 or later:
 
 ```bash
 git clone https://github.com/maazmuhammad713/etlkit.git
 cd etlkit
 npm install
 npm run example
+npm run example:paginated-api
 ```
 
 ## Steps
@@ -151,6 +155,8 @@ new Pipeline().extract(async function* () {
   }
 });
 ```
+
+See [examples/paginated-api](examples/paginated-api) for a runnable pipeline that does this against a local HTTP server.
 
 ## Bad records
 

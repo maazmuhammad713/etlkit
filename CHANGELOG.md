@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A runnable example that reads a paginated HTTP API with retries.
+
 ## 2.1.0 (2026-12-23)
 
 ### Added

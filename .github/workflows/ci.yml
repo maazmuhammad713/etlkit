@@ -26,3 +26,4 @@ jobs:
       - run: npm test
       - run: npx tsc -p examples
       - run: npm run example
+      - run: npm run example:paginated-api

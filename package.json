@@ -15,6 +15,7 @@
     "build": "tsc",
     "test": "jest",
     "example": "npm run build && node examples/csv-to-sqlite/index.mts",
+    "example:paginated-api": "npm run build && node examples/paginated-api/index.mts",
     "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [

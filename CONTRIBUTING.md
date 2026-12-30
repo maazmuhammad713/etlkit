@@ -26,6 +26,7 @@ git switch -c my-change
 | `npm test -- --watch` | Runs tests again as you edit |
 | `npm run build` | Compiles to `dist` and checks types |
 | `npm run example` | Builds, then runs the [CSV to SQLite](examples/csv-to-sqlite) example |
+| `npm run example:paginated-api` | Builds, then runs the [Paginated API](examples/paginated-api) example |
 
 ## Where things are
 
